@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>BINGO</title>
+  <style>
+    /* =====================================================================
+       Reset & Dark Theme Variables
+       ===================================================================== */
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-panel: #131a2a;
+      --bg-panel-elevated: #1b2438;
+      --border-color: #26314a;
+      --text-main: #f3f6fc;
+      --text-muted: #94a3b8;
+
+      /* Bingo Letter Colors */
+      --color-B: #e11d48; /* Crimson Rose */
+      --color-I: #2563eb; /* Royal Blue */
+      --color-N: #16a34a; /* Emerald Green */
+      --color-G: #d97706; /* Warm Amber */
+      --color-O: #9333ea; /* Vibrant Purple */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =====================================================================
+       Header
+       ===================================================================== */
+    header {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--text-main);
+    }
+
+    .status-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background-color: var(--bg-panel-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: nowrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-panel-elevated);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #24304a;
+    }
+
+    .btn-danger {
+      background-color: rgba(225, 29, 72, 0.15);
+      border-color: rgba(225, 29, 72, 0.4);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: rgba(225, 29, 72, 0.28);
+    }
+
+    .btn-spin-primary {
+      background: linear-gradient(135deg, #2563eb, #9333ea);
+      border: none;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 0.65rem 1.8rem;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-spin-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    /* =====================================================================
+       Main Layout (Optimized for iPad A16 & Projectors)
+       ===================================================================== */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+      gap: 0.85rem;
+      padding: 0.75rem 1rem;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    @media (max-width: 820px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      }
+    }
+
+    /* =====================================================================
+       Wheel Section
+       ===================================================================== */
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      padding: 0.75rem 1rem 0.65rem;
+      min-height: 0;
+      overflow: hidden;
+      gap: 0.5rem;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 16px; /* Room for top pointer */
+    }
+
+    .wheel-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    canvas#wheelCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px #1e293b, 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Pointer / Flapper at top center */
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 36px;
+      z-index: 10;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+      transform-origin: 50% 6px;
+      transition: transform 0.06s ease-out;
+      pointer-events: none;
+    }
+
+    .pointer.tick {
+      transform: translateX(-50%) rotate(-18deg);
+    }
+
+    /* Central Hub SPIN Button */
+    .hub-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 17%;
+      height: 17%;
+      min-width: 56px;
+      min-height: 56px;
+      max-width: 96px;
+      max-height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1 65%, #94a3b8);
+      border: 4px solid #0f172a;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: clamp(0.75rem, 1.4vw, 1.1rem);
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      z-index: 5;
+      transition: transform 0.12s ease;
+    }
+
+    .hub-btn:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .hub-btn:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    .hub-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    /* Controls Bar below the wheel */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .duration-control {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background-color: var(--bg-panel-elevated);
+      border: 1px solid var(--border-color);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .duration-control input[type="range"] {
+      width: 90px;
+      accent-color: #6366f1;
+      cursor: pointer;
+    }
+
+    .duration-value {
+      color: var(--text-main);
+      font-weight: 700;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .hint-text {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       History Board Section (5 Columns: B I N G O)
+       ===================================================================== */
+    .history-section {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      padding: 0.75rem;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    .history-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .bingo-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.4rem;
+      overflow: hidden;
+    }
+
+    .bingo-col {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-panel-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 0.65rem;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .col-header {
+      text-align: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      padding: 0.35rem 0;
+      color: #ffffff;
+      flex-shrink: 0;
+      letter-spacing: 0.05em;
+    }
+
+    .col-B .col-header { background-color: var(--color-B); }
+    .col-I .col-header { background-color: var(--color-I); }
+    .col-N .col-header { background-color: var(--color-N); }
+    .col-G .col-header { background-color: var(--color-G); }
+    .col-O .col-header { background-color: var(--color-O); }
+
+    .col-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.35rem 0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      align-items: center;
+    }
+
+    .history-chip {
+      width: 90%;
+      text-align: center;
+      padding: 0.28rem 0;
+      border-radius: 0.45rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    .history-chip.latest {
+      background-color: #facc15;
+      color: #0f172a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0.5; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* =====================================================================
+       Modals (Winning 3D Bingo Ball & Reset Confirmation)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(5, 8, 16, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1.5rem;
+      padding: 2rem 2.5rem;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      transform: scale(0.92);
+      transition: transform 0.22s ease;
+      max-width: 90vw;
+    }
+
+    .modal-backdrop.show .modal-card {
+      transform: scale(1);
+    }
+
+    /* Glossy 3D Bingo Ball */
+    .bingo-ball-3d {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 0 auto;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset -16px -20px 35px rgba(0, 0, 0, 0.45),
+        inset 12px 14px 28px rgba(255, 255, 255, 0.35),
+        0 20px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .bingo-ball-3d::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      left: 34px;
+      width: 72px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+
+    .bingo-ball-center {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.3);
+      line-height: 1;
+    }
+
+    .ball-letter {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .ball-number {
+      font-size: 3.15rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.25rem;
+    }
+
+    /* CSS Fallback Fullscreen Mode (works inside iframes, Google Sites & iPad Safari) */
+    body.app-fullscreen header,
+    body.app-fullscreen .history-section,
+    body.app-fullscreen .hint-text {
+      display: none !important;
+    }
+
+    body.app-fullscreen main {
+      grid-template-columns: 1fr !important;
+      padding: 0.5rem !important;
+    }
+
+    body.app-fullscreen .wheel-section {
+      border: none;
+      border-radius: 0;
+      background-color: var(--bg-dark);
+      box-shadow: none;
+      padding: 0.5rem;
+    }
+
+    .exit-fs-fab {
+      display: none;
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 40;
+      opacity: 0.9;
+    }
+
+    body.app-fullscreen .exit-fs-fab {
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <button type="button" class="btn btn-secondary exit-fs-fab" id="exitFsFab" title="Exit Fullscreen">
+    ✕ Exit Fullscreen
+  </button>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <h1>BINGO</h1>
+      <span class="status-badge" id="remainingBadge">75 Left</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" id="scrambleBtn" title="Scramble Wheel Order">
+        🔀 Scramble
+      </button>
+      <button type="button" class="btn btn-secondary" id="muteBtn" title="Toggle Sound">
+        🔊 Sound On
+      </button>
+      <button type="button" class="btn btn-secondary" id="fullscreenBtn" title="Toggle Fullscreen">
+        ⛶ Fullscreen
+      </button>
+      <button type="button" class="btn btn-danger" id="resetBtn" title="Reset Game">
+        ↺ Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Wheel Area -->
+    <section class="wheel-section">
+      <div class="wheel-wrapper" id="wheelWrapper">
+        <div class="wheel-stage" id="wheelStage">
+          <!-- Top Flapper Pointer -->
+          <svg class="pointer" id="pointer" viewBox="0 0 32 36" aria-hidden="true">
+            <path d="M16 35 L3 8 A13 13 0 1 1 29 8 Z" fill="#facc15" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+            <circle cx="16" cy="11" r="4" fill="#0f172a" />
+          </svg>
+          <canvas id="wheelCanvas"></canvas>
+          <button type="button" class="hub-btn" id="hubSpinBtn">SPIN</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button type="button" class="btn btn-spin-primary" id="mainSpinBtn">SPIN WHEEL</button>
+        <div class="duration-control" title="Adjust spin duration">
+          <span>Spin:</span>
+          <input type="range" id="durationSlider" min="3" max="15" step="1" value="6" />
+          <span class="duration-value" id="durationValue">6s</span>
+        </div>
+      </div>
+      <div class="hint-text">Tap SPIN or press Spacebar • Landed numbers are auto-removed</div>
+    </section>
+
+    <!-- History Board -->
+    <section class="history-section">
+      <div class="history-header">
+        <h2>History</h2>
+        <span class="status-badge" id="calledBadge">0 Called</span>
+      </div>
+      <div class="bingo-grid">
+        <div class="bingo-col col-B">
+          <div class="col-header">B</div>
+          <div class="col-list" id="col-B"></div>
+        </div>
+        <div class="bingo-col col-I">
+          <div class="col-header">I</div>
+          <div class="col-list" id="col-I"></div>
+        </div>
+        <div class="bingo-col col-N">
+          <div class="col-header">N</div>
+          <div class="col-list" id="col-N"></div>
+        </div>
+        <div class="bingo-col col-G">
+          <div class="col-header">G</div>
+          <div class="col-list" id="col-G"></div>
+        </div>
+        <div class="bingo-col col-O">
+          <div class="col-header">O</div>
+          <div class="col-list" id="col-O"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Winner Callout Modal (Tap outside or press Spacebar to close) -->
+  <div class="modal-backdrop" id="winnerModal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="winnerCard">
+      <div class="bingo-ball-3d" id="winnerBall">
+        <div class="bingo-ball-center">
+          <span class="ball-letter" id="winnerLetter">B</span>
+          <span class="ball-number" id="winnerNumber">1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Reset Game?</h2>
+      <p style="color: var(--text-muted); font-size: 0.92rem;">
+        This will restore all 75 Bingo numbers and clear the history board.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelResetBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmResetBtn">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =====================================================================
+      // Constants & State
+      // =====================================================================
+      const STORAGE_KEY = 'bingo75_wheel_state_v2';
+      const LETTER_COLORS = {
+        B: '#e11d48',
+        I: '#2563eb',
+        N: '#16a34a',
+        G: '#d97706',
+        O: '#9333ea'
+      };
+      const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+
+      function buildAllItems() {
+        const list = [];
+        for (let i = 1; i <= 75; i++) {
+          const letter = i <= 15 ? 'B' : i <= 30 ? 'I' : i <= 45 ? 'N' : i <= 60 ? 'G' : 'O';
+          list.push({ id: i, letter, number: i, label: `${letter} - ${i}`, color: LETTER_COLORS[letter] });
+        }
+        return list;
+      }
+
+      let items = buildAllItems();
+      let history = [];
+      let lastCalledId = null;
+      let isMuted = false;
+      let spinDurationSec = 6;
+
+      // Wheel rotation state (radians)
+      let currentAngle = 0;
+      let isSpinning = false;
+      let angularVelocity = 0;
+      let lastSliceIndex = -1;
+      let creepRemaining = 0;
+      let lastFrameTime = 0;
+
+      // Audio context
+      let audioCtx = null;
+      let masterGain = null;
+      let lastTickTime = 0;
+
+      // DOM elements
+      const canvas = document.getElementById('wheelCanvas');
+      const ctx = canvas.getContext('2d');
+      const wheelWrapper = document.getElementById('wheelWrapper');
+      const wheelStage = document.getElementById('wheelStage');
+      const pointerEl = document.getElementById('pointer');
+
+      const mainSpinBtn = document.getElementById('mainSpinBtn');
+      const hubSpinBtn = document.getElementById('hubSpinBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const exitFsFab = document.getElementById('exitFsFab');
+      const scrambleBtn = document.getElementById('scrambleBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const durationSlider = document.getElementById('durationSlider');
+      const durationValue = document.getElementById('durationValue');
+
+      const remainingBadge = document.getElementById('remainingBadge');
+      const calledBadge = document.getElementById('calledBadge');
+
+      const winnerModal = document.getElementById('winnerModal');
+      const winnerBall = document.getElementById('winnerBall');
+      const winnerLetter = document.getElementById('winnerLetter');
+      const winnerNumber = document.getElementById('winnerNumber');
+
+      const resetModal = document.getElementById('resetModal');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+      // =====================================================================
+      // Persistence
+      // =====================================================================
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            items,
+            history,
+            lastCalledId,
+            spinDurationSec,
+            isMuted
+          }));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items)) items = parsed.items;
+          if (Array.isArray(parsed.history)) history = parsed.history;
+          if (typeof parsed.lastCalledId === 'number') lastCalledId = parsed.lastCalledId;
+          if (typeof parsed.spinDurationSec === 'number') {
+            spinDurationSec = Math.min(15, Math.max(3, parsed.spinDurationSec));
+            durationSlider.value = String(spinDurationSec);
+            durationValue.textContent = `${spinDurationSec}s`;
+          }
+          if (typeof parsed.isMuted === 'boolean') {
+            isMuted = parsed.isMuted;
+            muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Sound On';
+          }
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // Web Audio API (Crisp Wheel-of-Names-style mechanical peg tick)
+      // =====================================================================
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -12;
+          comp.ratio.value = 4;
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.85;
+          comp.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTickSound(velocityFactor = 0.7) {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        if (now - lastTickTime < 0.028) return; // Cooldown
+        lastTickTime = now;
+
+        const vol = 0.14 + Math.min(1, Math.max(0, velocityFactor)) * 0.18;
+
+        // Crisp woody sine tap
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 920 + Math.min(1, velocityFactor) * 280;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.026);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      }
+
+      function playWinChime() {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.48);
+        });
+      }
+
+      // =====================================================================
+      // Canvas Sizing (Strict 1:1 Circle, never clipped or distorted)
+      // =====================================================================
+      function resizeCanvas() {
+        const rect = wheelWrapper.getBoundingClientRect();
+        const availableW = Math.max(120, rect.width - 12);
+        const availableH = Math.max(120, rect.height - 22);
+        const size = Math.floor(Math.min(availableW, availableH));
+
+        wheelStage.style.width = `${size}px`;
+        wheelStage.style.height = `${size}px`;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(size * dpr);
+        canvas.height = Math.floor(size * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        drawWheel(size);
+      }
+
+      // =====================================================================
+      // Wheel Drawing
+      // =====================================================================
+      function drawWheel(sizeOverride) {
+        const size = sizeOverride || parseFloat(wheelStage.style.width) || 300;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = Math.max(10, size / 2 - 4);
+
+        ctx.clearRect(0, 0, size, size);
+
+        if (items.length === 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = `700 ${Math.max(16, size * 0.06)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ALL 75 CALLED!', cx, cy);
+          return;
+        }
+
+        const sliceAngle = (Math.PI * 2) / items.length;
+        const fontSize = Math.max(8, Math.min(20, (radius * 0.085) * (items.length > 40 ? 0.65 : items.length > 20 ? 0.85 : 1.08)));
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const start = currentAngle + i * sliceAngle;
+          const end = start + sliceAngle;
+
+          // Slice wedge
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = item.color;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(11, 15, 25, 0.45)';
+          ctx.lineWidth = items.length > 40 ? 0.8 : 1.5;
+          ctx.stroke();
+
+          // Slice label
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + sliceAngle / 2);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.shadowColor = 'rgba(0,0,0,0.55)';
+          ctx.shadowBlur = 3;
+          ctx.fillText(item.label, radius - Math.max(10, radius * 0.045), 0);
+          ctx.restore();
+        }
+      }
+
+      function getSliceIndexAtPointer() {
+        if (items.length === 0) return -1;
+        const sliceAngle = (Math.PI * 2) / items.length;
+        // Pointer sits at top (-PI/2)
+        let angleAtTop = (-Math.PI / 2 - currentAngle) % (Math.PI * 2);
+        if (angleAtTop < 0) angleAtTop += Math.PI * 2;
+        return Math.floor(angleAtTop / sliceAngle) % items.length;
+      }
+
+      // =====================================================================
+      // Spin Physics (Natural deceleration + occasional creep past a border)
+      // =====================================================================
+      function startSpin() {
+        if (isSpinning || items.length === 0) return;
+        initAudio();
+        winnerModal.classList.remove('show');
+
+        isSpinning = true;
+        updateControls();
+
+        // Random initial angular velocity scaled by desired duration
+        const baseVel = 10 + (spinDurationSec - 3) * 0.65;
+        angularVelocity = baseVel + Math.random() * 5.5;
+        creepRemaining = Math.random() < 0.35 ? (0.08 + Math.random() * 0.14) : 0;
+        lastSliceIndex = getSliceIndexAtPointer();
+        lastFrameTime = performance.now();
+
+        requestAnimationFrame(animateSpin);
+      }
+
+      function animateSpin(now) {
+        if (!isSpinning) return;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        // Smooth exponential friction tuned to spinDurationSec
+        const frictionRate = 3.2 / spinDurationSec;
+        angularVelocity *= Math.exp(-frictionRate * dt);
+
+        if (angularVelocity < 0.18 && creepRemaining > 0) {
+          // Slow creep just before stopping
+          const creepStep = Math.min(creepRemaining, dt * 0.22);
+          currentAngle += creepStep;
+          creepRemaining -= creepStep;
+        } else {
+          currentAngle += angularVelocity * dt;
+        }
+
+        const idx = getSliceIndexAtPointer();
+        if (idx !== lastSliceIndex && idx !== -1) {
+          lastSliceIndex = idx;
+          playTickSound(Math.min(1, angularVelocity / 12));
+          pointerEl.classList.add('tick');
+          setTimeout(() => pointerEl.classList.remove('tick'), 45);
+        }
+
+        drawWheel();
+
+        if (angularVelocity < 0.045 && creepRemaining <= 0) {
+          isSpinning = false;
+          angularVelocity = 0;
+          finishSpin();
+          return;
+        }
+
+        requestAnimationFrame(animateSpin);
+      }
+
+      function finishSpin() {
+        const winnerIndex = getSliceIndexAtPointer();
+        if (winnerIndex < 0 || winnerIndex >= items.length) {
+          updateControls();
+          return;
+        }
+
+        const landed = items.splice(winnerIndex, 1)[0];
+        history.push(landed);
+        lastCalledId = landed.id;
+
+        playWinChime();
+        showWinnerModal(landed);
+        renderHistory();
+        updateBadges();
+        updateControls();
+        drawWheel();
+        saveState();
+      }
+
+      function showWinnerModal(item) {
+        winnerBall.style.background = `radial-gradient(circle at 32% 28%, ${lightenHex(item.color, 35)}, ${item.color} 60%, #0f172a)`;
+        winnerLetter.textContent = item.letter;
+        winnerLetter.style.color = item.color;
+        winnerNumber.textContent = String(item.number);
+        winnerModal.classList.add('show');
+      }
+
+      function lightenHex(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.min(255, (num >> 16) + percent);
+        const g = Math.min(255, ((num >> 8) & 0x00ff) + percent);
+        const b = Math.min(255, (num & 0x0000ff) + percent);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      // =====================================================================
+      // Scramble, Reset & History Rendering
+      // =====================================================================
+      function scrambleWheel() {
+        if (isSpinning || items.length < 2) return;
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        drawWheel();
+        saveState();
+      }
+
+      function resetGame() {
+        items = buildAllItems();
+        history = [];
+        lastCalledId = null;
+        currentAngle = 0;
+        isSpinning = false;
+        angularVelocity = 0;
+        renderHistory();
+        updateBadges();
+        updateControls();
+        drawWheel();
+        saveState();
+      }
+
+      function renderHistory() {
+        LETTERS.forEach((letter) => {
+          const colEl = document.getElementById(`col-${letter}`);
+          if (!colEl) return;
+          colEl.innerHTML = '';
+
+          const nums = history
+            .filter((item) => item.letter === letter)
+            .sort((a, b) => a.number - b.number);
+
+          nums.forEach((item) => {
+            const chip = document.createElement('div');
+            chip.className = 'history-chip' + (item.id === lastCalledId ? ' latest' : '');
+            chip.textContent = String(item.number);
+            colEl.appendChild(chip);
+          });
+        });
+      }
+
+      function updateBadges() {
+        remainingBadge.textContent = `${items.length} Left`;
+        calledBadge.textContent = `${history.length} Called`;
+      }
+
+      function updateControls() {
+        const disabled = isSpinning || items.length === 0;
+        mainSpinBtn.disabled = disabled;
+        hubSpinBtn.disabled = disabled;
+        scrambleBtn.disabled = isSpinning || items.length < 2;
+      }
+
+      // =====================================================================
+      // Fullscreen (Native + CSS Fallback for iframes, Google Sites & iPad)
+      // =====================================================================
+      function isNativeFullscreen() {
+        return Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.msFullscreenElement
+        );
+      }
+
+      function setCssFullscreen(active) {
+        document.body.classList.toggle('app-fullscreen', active);
+        updateFullscreenButton();
+      }
+
+      function toggleFullscreen() {
+        const doc = document;
+        const docEl = document.documentElement;
+        const nativeFs = isNativeFullscreen();
+        const cssFs = document.body.classList.contains('app-fullscreen');
+
+        if (!nativeFs && !cssFs) {
+          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+          if (req) {
+            try {
+              const result = req.call(docEl);
+              if (result && typeof result.catch === 'function') {
+                result.catch(() => setCssFullscreen(true));
+              }
+            } catch (e) {
+              setCssFullscreen(true);
+            }
+          } else {
+            setCssFullscreen(true);
+          }
+        } else {
+          if (nativeFs) {
+            const exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+            if (exit) {
+              try {
+                const result = exit.call(doc);
+                if (result && typeof result.catch === 'function') {
+                  result.catch(() => {});
+                }
+              } catch (e) {}
+            }
+          }
+          setCssFullscreen(false);
+        }
+      }
+
+      function updateFullscreenButton() {
+        const active = isNativeFullscreen() || document.body.classList.contains('app-fullscreen');
+        fullscreenBtn.textContent = active ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+        setTimeout(resizeCanvas, 120);
+      }
+
+      // =====================================================================
+      // Event Listeners
+      // =====================================================================
+      mainSpinBtn.addEventListener('click', startSpin);
+      hubSpinBtn.addEventListener('click', startSpin);
+      scrambleBtn.addEventListener('click', scrambleWheel);
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+      exitFsFab.addEventListener('click', toggleFullscreen);
+
+      muteBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Sound On';
+        saveState();
+      });
+
+      durationSlider.addEventListener('input', () => {
+        spinDurationSec = Number(durationSlider.value);
+        durationValue.textContent = `${spinDurationSec}s`;
+        saveState();
+      });
+
+      resetBtn.addEventListener('click', () => resetModal.classList.add('show'));
+      cancelResetBtn.addEventListener('click', () => resetModal.classList.remove('show'));
+      confirmResetBtn.addEventListener('click', () => {
+        resetModal.classList.remove('show');
+        resetGame();
+      });
+
+      // Tap anywhere outside the winning ball card to dismiss
+      winnerModal.addEventListener('click', () => {
+        winnerModal.classList.remove('show');
+      });
+
+      // Keyboard shortcut: Spacebar to dismiss popup or spin
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (winnerModal.classList.contains('show')) {
+            winnerModal.classList.remove('show');
+          } else if (!resetModal.classList.contains('show')) {
+            startSpin();
+          }
+        }
+      });
+
+      document.addEventListener('fullscreenchange', updateFullscreenButton);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+      document.addEventListener('msfullscreenchange', updateFullscreenButton);
+      window.addEventListener('resize', resizeCanvas);
+
+      // =====================================================================
+      // Init
+      // =====================================================================
+      loadState();
+      renderHistory();
+      updateBadges();
+      updateControls();
+      window.addEventListener('load', resizeCanvas);
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
