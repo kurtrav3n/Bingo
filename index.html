@@ -555,11 +555,58 @@
     body.app-fullscreen .exit-fs-fab {
       display: inline-flex;
     }
+
+    /* Wheel Only (spectator) mode */
+    body.focus-wheel header,
+    body.focus-wheel .history-section,
+    body.focus-wheel .controls-bar,
+    body.focus-wheel .hint-text {
+      display: none !important;
+    }
+
+    body.focus-wheel main {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      padding: 0.5rem !important;
+    }
+
+    body.focus-wheel .wheel-section {
+      border: none;
+      border-radius: 0;
+      background-color: var(--bg-dark);
+    }
+
+    .exit-focus-fab {
+      display: none;
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 40;
+      opacity: 0.35;
+    }
+
+    /* Sit below the app's own Exit Fullscreen button when both show */
+    body.app-fullscreen .exit-focus-fab {
+      top: 3.75rem;
+    }
+
+    .exit-focus-fab:hover,
+    .exit-focus-fab:focus-visible {
+      opacity: 1;
+    }
+
+    body.focus-wheel .exit-focus-fab {
+      display: inline-flex;
+    }
   </style>
 </head>
 <body>
   <button type="button" class="btn btn-secondary exit-fs-fab" id="exitFsFab" title="Exit Fullscreen">
     ✕ Exit Fullscreen
+  </button>
+
+  <button type="button" class="btn btn-secondary exit-focus-fab" id="exitFocusFab" title="Show history and controls (H)">
+    Show History
   </button>
 
   <!-- Header -->
@@ -574,6 +621,9 @@
       </button>
       <button type="button" class="btn btn-secondary" id="muteBtn" title="Toggle Sound">
         🔊 Sound On
+      </button>
+      <button type="button" class="btn btn-secondary" id="focusBtn" title="Show only the wheel (H)">
+        🎯 Wheel Only
       </button>
       <button type="button" class="btn btn-secondary" id="fullscreenBtn" title="Toggle Fullscreen">
         ⛶ Fullscreen
@@ -604,7 +654,7 @@
         <button type="button" class="btn btn-spin-primary" id="mainSpinBtn">SPIN WHEEL</button>
         <div class="duration-control" title="Adjust spin duration">
           <span>Spin:</span>
-          <input type="range" id="durationSlider" min="3" max="15" step="1" value="6" />
+          <input type="range" id="durationSlider" min="3" max="30" step="1" value="6" />
           <span class="duration-value" id="durationValue">6s</span>
         </div>
       </div>
@@ -701,10 +751,13 @@
       // Wheel rotation state (radians)
       let currentAngle = 0;
       let isSpinning = false;
-      let angularVelocity = 0;
       let lastSliceIndex = -1;
-      let creepRemaining = 0;
-      let lastFrameTime = 0;
+      let spinStartTime = 0;
+      let spinStartAngle = 0;
+      let spinDistance = 0;
+      let spinProfile = [];
+      let spinArea = 1;
+      let spinLengthMs = 0;
 
       // Audio context
       let audioCtx = null;
@@ -764,7 +817,7 @@
           if (Array.isArray(parsed.history)) history = parsed.history;
           if (typeof parsed.lastCalledId === 'number') lastCalledId = parsed.lastCalledId;
           if (typeof parsed.spinDurationSec === 'number') {
-            spinDurationSec = Math.min(15, Math.max(3, parsed.spinDurationSec));
+            spinDurationSec = Math.min(30, Math.max(3, parsed.spinDurationSec));
             durationSlider.value = String(spinDurationSec);
             durationValue.textContent = `${spinDurationSec}s`;
           }
@@ -929,8 +982,47 @@
       }
 
       // =====================================================================
-      // Spin Physics (Natural deceleration + occasional creep past a border)
+      // Spin Animation (exact duration, steady slowdown)
       // =====================================================================
+      // Returns a list of [time fraction, speed in radians per second].
+      // Speed only ever goes down. The last 3 seconds are always the same
+      // normal wheel stop; only the part before them varies.
+      function buildSpinProfile(seconds) {
+        const ENDING = 3;
+        const lead = Math.max(0, seconds - ENDING);
+        const endingSpeed = lead > 0 ? 6 : 14;
+        const points = [];
+
+        if (lead > 0) {
+          const startSpeed = 11 + Math.random() * 5;
+          const curve = 0.8 + Math.random(); // how early it loses speed
+          for (let i = 0; i < 60; i++) {
+            const speed = endingSpeed + (startSpeed - endingSpeed) * (1 - i / 60) ** curve;
+            points.push([(lead * i / 60) / seconds, speed]);
+          }
+        }
+
+        const length = Math.min(ENDING, seconds);
+        for (let i = 0; i <= 30; i++) {
+          points.push([(lead + length * i / 30) / seconds, endingSpeed * (1 - i / 30) ** 2]);
+        }
+        return points;
+      }
+
+      // Distance covered (radians) and current speed at progress 0..1
+      function sampleProfile(progress) {
+        let area = 0;
+        for (let i = 1; i < spinProfile.length; i++) {
+          const [t0, v0] = spinProfile[i - 1];
+          const [t1, v1] = spinProfile[i];
+          const t = Math.min(progress, t1);
+          const speed = v0 + (v1 - v0) * ((t - t0) / (t1 - t0));
+          area += ((v0 + speed) / 2) * (t - t0) * (spinLengthMs / 1000);
+          if (progress <= t1) return { area, speed };
+        }
+        return { area, speed: 0 };
+      }
+
       function startSpin() {
         if (isSpinning || items.length === 0) return;
         initAudio();
@@ -939,47 +1031,43 @@
         isSpinning = true;
         updateControls();
 
-        // Random initial angular velocity scaled by desired duration
-        const baseVel = 10 + (spinDurationSec - 3) * 0.65;
-        angularVelocity = baseVel + Math.random() * 5.5;
-        creepRemaining = Math.random() < 0.35 ? (0.08 + Math.random() * 0.14) : 0;
+        // Fix the length and distance up front so the wheel stops on time.
+        // The random final turn makes every stopping point equally likely.
+        spinLengthMs = spinDurationSec * 1000;
+        spinProfile = buildSpinProfile(spinDurationSec);
+        spinArea = sampleProfile(1).area;
+        spinDistance = Math.PI * 2 * (Math.max(1, Math.floor(spinArea / (Math.PI * 2))) + Math.random());
+        spinStartAngle = currentAngle;
         lastSliceIndex = getSliceIndexAtPointer();
-        lastFrameTime = performance.now();
+        spinStartTime = performance.now();
 
         requestAnimationFrame(animateSpin);
       }
 
       function animateSpin(now) {
         if (!isSpinning) return;
-        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-        lastFrameTime = now;
 
-        // Smooth exponential friction tuned to spinDurationSec
-        const frictionRate = 3.2 / spinDurationSec;
-        angularVelocity *= Math.exp(-frictionRate * dt);
+        // Progress follows the real clock, so slow devices can't stretch the spin
+        const progress = Math.min(1, Math.max(0, (now - spinStartTime) / spinLengthMs));
 
-        if (angularVelocity < 0.18 && creepRemaining > 0) {
-          // Slow creep just before stopping
-          const creepStep = Math.min(creepRemaining, dt * 0.22);
-          currentAngle += creepStep;
-          creepRemaining -= creepStep;
-        } else {
-          currentAngle += angularVelocity * dt;
-        }
+        // Follow the chosen style, scaled to the exact stopping distance
+        const sample = sampleProfile(progress);
+        const scale = spinDistance / spinArea;
+        currentAngle = spinStartAngle + sample.area * scale;
+        const speed = sample.speed * scale;
 
         const idx = getSliceIndexAtPointer();
         if (idx !== lastSliceIndex && idx !== -1) {
           lastSliceIndex = idx;
-          playTickSound(Math.min(1, angularVelocity / 12));
+          playTickSound(Math.min(1, speed / 12));
           pointerEl.classList.add('tick');
           setTimeout(() => pointerEl.classList.remove('tick'), 45);
         }
 
         drawWheel();
 
-        if (angularVelocity < 0.045 && creepRemaining <= 0) {
+        if (progress >= 1) {
           isSpinning = false;
-          angularVelocity = 0;
           finishSpin();
           return;
         }
@@ -1042,7 +1130,6 @@
         lastCalledId = null;
         currentAngle = 0;
         isSpinning = false;
-        angularVelocity = 0;
         renderHistory();
         updateBadges();
         updateControls();
@@ -1138,6 +1225,26 @@
         fullscreenBtn.textContent = active ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
         setTimeout(resizeCanvas, 120);
       }
+
+      // =====================================================================
+      // Wheel Only (spectator) mode
+      // =====================================================================
+      function setWheelFocus(active) {
+        document.body.classList.toggle('focus-wheel', active);
+        resizeCanvas();
+      }
+
+      function toggleWheelFocus() {
+        setWheelFocus(!document.body.classList.contains('focus-wheel'));
+      }
+
+      document.getElementById('focusBtn').addEventListener('click', toggleWheelFocus);
+      document.getElementById('exitFocusFab').addEventListener('click', toggleWheelFocus);
+      document.addEventListener('keydown', (e) => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.code === 'KeyH') toggleWheelFocus();
+        if (e.code === 'Escape') setWheelFocus(false);
+      });
 
       // =====================================================================
       // Event Listeners
